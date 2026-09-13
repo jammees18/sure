@@ -107,6 +107,18 @@ class SnaptradeAccount::ActivitiesProcessor
 
   SNAPTRADE_TYPE_TO_LABEL = ACTIVITY_RULES.transform_values { |r| r[:label] }.freeze
 
+  # Narratives from banks/brokers reliably encode direction ("DEBIT" = money
+  # out, "CREDIT" = money in), while SnapTrade's type mapping and amount sign
+  # are NOT consistent across institutions for every subtype:
+  #   - IBKR reports margin interest paid as type INTEREST (e.g. "USD DEBIT INT
+  #     FOR JUN-2026"), which the type map forces to money-in.
+  #   - Citi inbound "ACH ELECTRONIC CREDIT" arrives with a sign/type combo
+  #     that the TRANSFER inversion flips to money-out (expense).
+  # Trust the narrative's DEBIT/CREDIT keyword first; fall back to the
+  # type-based normalization when the narrative carries no direction.
+  NARRATIVE_MONEY_OUT = /\bDEBIT\b/i
+  NARRATIVE_MONEY_IN = /\bCREDIT\b/i
+
   def initialize(snaptrade_account)
     @snaptrade_account = snaptrade_account
   end
@@ -568,7 +580,7 @@ class SnaptradeAccount::ActivitiesProcessor
       if ACTIVITY_RULES.dig(activity_type, :cash_flow) == :card
         amount, description = normalize_card_activity(amount, description, activity_type)
       else
-        amount = normalize_cash_amount(amount, activity_type)
+        amount = normalize_cash_amount(amount, activity_type, description)
       end
 
       # Extract currency - handle both nested object and string
@@ -632,7 +644,14 @@ class SnaptradeAccount::ActivitiesProcessor
       true
     end
 
-    def normalize_cash_amount(amount, activity_type)
+    def normalize_cash_amount(amount, activity_type, description = nil)
+      # An explicit DEBIT/CREDIT keyword in the provider narrative wins over the
+      # type-based fallback.
+      if description.present?
+        return amount.abs if description.match?(NARRATIVE_MONEY_OUT)
+        return -amount.abs if description.match?(NARRATIVE_MONEY_IN)
+      end
+
       rule = ACTIVITY_RULES[activity_type] || {}
 
       case rule[:cash_flow]
