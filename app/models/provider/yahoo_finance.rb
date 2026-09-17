@@ -658,6 +658,8 @@ class Provider::YahooFinance < Provider
     # single suffix.  Where the exchange sets a share_class_separator, a dot
     # in the ticker becomes that separator (XTSE: CSH.UN → CSH-UN.TO).
     def normalize_symbol(symbol, exchange_operating_mic)
+      symbol = symbol.sub(/\.XDFM\z/i, ".AE")
+      symbol = symbol.sub(/\A(\d{1,3})\.HK\z/i) { "#{Regexp.last_match(1).rjust(4, '0')}.HK" }
       config = EXCHANGE_CONFIG[exchange_operating_mic]
       suffix = config&.dig(:yahoo_suffix)
       return symbol if suffix.nil?
