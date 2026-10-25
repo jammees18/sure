@@ -78,6 +78,10 @@ class SnaptradeAccount::ActivitiesProcessor
     # sum labelled amounts signed, so a reversal or a charge nets against the label.
     "DIVIDEND" => { category: :cash, label: "Dividend", cash_flow: :invert },
     "DIV" => { category: :cash, label: "Dividend", cash_flow: :invert },
+    # SnapTrade reports bank interest/dividend credits under this type. Sign is
+    # account-perspective (positive = money in), so invert like the other income
+    # types: a credit stays money in and a reversal stays money out.
+    "DIVIDEND_AND_INTEREST" => { category: :cash, label: "Dividend", cash_flow: :invert },
     "CONTRIBUTION" => { category: :cash, label: "Contribution", cash_flow: :inflow },
     "WITHDRAWAL" => { category: :cash, label: "Withdrawal", cash_flow: :outflow },
     "INTERNAL_CASH_TRANSFER_IN" => { category: :cash, label: "Transfer", cash_flow: :inflow },
