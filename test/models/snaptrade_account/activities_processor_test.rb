@@ -3009,5 +3009,4 @@ class SnaptradeAccount::ActivitiesProcessorTest < ActiveSupport::TestCase
       activity["description"] = description if description.present?
       activity
     end
-
 end
