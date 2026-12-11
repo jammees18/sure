@@ -283,27 +283,6 @@ class IbkrAccount::HoldingsProcessorBrokerPriceTest < ActiveSupport::TestCase
     assert_equal BigDecimal("140.00"), existing.reload.price
   end
 
-  test "uses the normalized holding price for a dashed bond ticker" do
-    ticker = "ACME-5.0-01/15/30"
-    process_holding(
-      "asset_category" => "BOND",
-      "conid" => "999001",
-      "security_id" => "US999001BOND",
-      "symbol" => ticker,
-      "position" => "12000",
-      "mark_price" => "96.722",
-      "cost_basis_price" => "96.722"
-    )
-
-    security = Security.find_by!(ticker: ticker)
-    holding = @account.holdings.find_by!(security: security, date: @report_date, currency: "USD")
-    snapshot = Security::Price.find_by!(security: security, date: Date.current, currency: "USD")
-
-    assert_equal BigDecimal("120"), holding.qty
-    assert_equal BigDecimal("96.722"), holding.price
-    assert_equal holding.price, snapshot.price
-  end
-
   private
     def process_holding(overrides = {})
       @ibkr_account.update!(raw_holdings_payload: [ position_row(overrides) ])

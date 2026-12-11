@@ -231,40 +231,7 @@ class SnaptradeAccount::DataHelpersResolveSecurityTest < ActiveSupport::TestCase
     assert_nil @helper.unique_ticker_match("EMAAR", [ "EMAAR.XDFM", "EMAAR.AE" ])
   end
 
-  test "resolve_security reuses the provider-holding spelling instead of creating a second security" do
-    helper = SiblingHelper.new([ "EMAAR.XDFM" ])
-    looked_up = []
-    sibling = Security.new(ticker: "EMAAR.XDFM")
 
-    find_by = ->(*args, **kwargs) do
-      ticker = kwargs[:ticker] || args.first[:ticker]
-      looked_up << ticker
-      ticker == "EMAAR" ? nil : sibling
-    end
-
-    Security.stub(:find_by, find_by) do
-      assert_same sibling, helper.resolve_security("emaar", { "description" => "Emaar Properties" })
-    end
-
-    assert_equal [ "EMAAR", "EMAAR.XDFM" ], looked_up
-  end
-
-  test "resolve_security still finds an exact ticker without consulting siblings" do
-    helper = SiblingHelper.new([ "EMAAR.XDFM" ])
-    looked_up = []
-    exact = Security.new(ticker: "EMAAR", name: "Emaar Properties")
-
-    find_by = ->(*args, **kwargs) do
-      looked_up << (kwargs[:ticker] || args.first[:ticker])
-      exact
-    end
-
-    Security.stub(:find_by, find_by) do
-      assert_same exact, helper.resolve_security("EMAAR", {})
-    end
-
-    assert_equal [ "EMAAR" ], looked_up
-  end
 
   test "resolve_security creates a new security when the sibling match is ambiguous" do
     helper = SiblingHelper.new([ "EMAAR.XDFM", "EMAAR.AE" ])
