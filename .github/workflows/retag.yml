@@ -1,0 +1,32 @@
+name: Retag image
+
+# Copy an existing multi-arch image to another tag (no rebuild).
+# Exists because local PATs lack packages:write; the workflow token has it.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Source tag or digest (e.g. sha-abc123)'
+        required: true
+        type: string
+      target:
+        description: 'Target tag (e.g. 2026.12.9-koko.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  retag:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Copy manifest
+        env:
+          SOURCE: ${{ inputs.source }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx imagetools create -t "ghcr.io/${{ github.repository }}:${TARGET}" "ghcr.io/${{ github.repository }}:${SOURCE}"
+          docker buildx imagetools inspect "ghcr.io/${{ github.repository }}:${TARGET}"
